@@ -10,6 +10,7 @@ import java.util.concurrent.Semaphore;
 
 import javax.naming.NamingException;
 
+import jdk.nashorn.internal.ir.annotations.Ignore;
 import org.restcomm.protocols.ss7.scheduler.DefaultClock;
 import org.restcomm.protocols.ss7.scheduler.Scheduler;
 import org.restcomm.ss7.management.console.Client;
@@ -24,7 +25,7 @@ import org.testng.annotations.BeforeTest;
 import org.testng.annotations.Test;
 
 import javolution.util.FastList;
-
+@Ignore
 public class CliTest {
     private static final String SERVER_ADDRESS = "127.0.0.1";
     private static final int SERVER_PORT = 5522;

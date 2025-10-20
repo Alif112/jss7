@@ -299,8 +299,11 @@ public class Client extends TestHarness {
 
     public static void main(String[] args) {
 
-        int noOfCalls = Integer.parseInt(args[0]);
-        int noOfConcurrentCalls = Integer.parseInt(args[1]);
+//        int noOfCalls = Integer.parseInt(args[0]);
+//        int noOfConcurrentCalls = Integer.parseInt(args[1]);
+
+        int noOfCalls = 1;
+        int noOfConcurrentCalls = 1;
 
         IpChannelType ipChannelType = IpChannelType.SCTP;
         if (args.length >= 3 && args[2].toLowerCase().equals("tcp")) {

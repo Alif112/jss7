@@ -142,6 +142,7 @@
 					<eclipseProjectName>
 						simulator
 					</eclipseProjectName>
+
 				</configuration>
 			</plugin>
 		</plugins>

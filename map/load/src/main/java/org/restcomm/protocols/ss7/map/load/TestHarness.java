@@ -22,15 +22,12 @@
 
 package org.restcomm.protocols.ss7.map.load;
 
+import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.Properties;
 
-import org.apache.log4j.BasicConfigurator;
-import org.apache.log4j.FileAppender;
-import org.apache.log4j.Logger;
-import org.apache.log4j.PropertyConfigurator;
-import org.apache.log4j.SimpleLayout;
+import org.apache.log4j.*;
 import org.restcomm.protocols.ss7.indicator.RoutingIndicator;
 import org.restcomm.protocols.ss7.m3ua.impl.parameter.ParameterFactoryImpl;
 import org.restcomm.protocols.ss7.map.api.MAPDialogListener;
@@ -49,7 +46,7 @@ public abstract class TestHarness implements MAPDialogListener, MAPServiceSupple
     protected static final String ERROR_DIALOGS = "FailedScenario";
 
     protected static final String LOG_FILE_NAME = "log.file.name";
-    protected static String logFileName = "maplog.txt";
+    protected static String logFileName = "app.log";
 
     protected static int NDIALOGS = 50000;
 
@@ -102,38 +99,71 @@ public abstract class TestHarness implements MAPDialogListener, MAPServiceSupple
 
     public void init() {
         try {
-            Properties tckProperties = new Properties();
-
-            InputStream inStreamLog4j = TestHarness.class.getResourceAsStream("/log4j.properties");
-
-            System.out.println("Input Stream = " + inStreamLog4j);
-
-            Properties propertiesLog4j = new Properties();
-            try {
-                propertiesLog4j.load(inStreamLog4j);
-                PropertyConfigurator.configure(propertiesLog4j);
-            } catch (Exception e) {
-                e.printStackTrace();
-                BasicConfigurator.configure();
+            // 1) If log4j is already configured (e.g., via -Dlog4j.configuration), do not reconfigure.
+            if (org.apache.log4j.LogManager.getRootLogger().getAllAppenders().hasMoreElements()) {
+                // Already configured — continue
+            } else {
+                // 2) Try classpath /log4j.properties; if missing, fall back to BasicConfigurator
+                try (InputStream in = TestHarness.class.getResourceAsStream("/log4j.properties")) {
+                    if (in != null) {
+                        Properties props = new Properties();
+                        props.load(in);
+                        PropertyConfigurator.configure(props);
+                    } else {
+                        // Nothing on classpath; minimal console config
+                        BasicConfigurator.configure();
+                    }
+                }
             }
 
-            logger.debug("log4j configured");
-
-            String lf = System.getProperties().getProperty(LOG_FILE_NAME);
-            if (lf != null) {
-                logFileName = lf;
+            // 3) Optional runtime override: -Dlog.file.name=/abs/path/app.log
+            String lf = System.getProperty(LOG_FILE_NAME); // "log.file.name"
+            if (lf != null && !lf.trim().isEmpty()) {
+                logFileName = lf.trim();
             }
 
-            // If already created a print writer then just use it.
-            try {
-                logger.addAppender(new FileAppender(new SimpleLayout(), logFileName));
-            } catch (FileNotFoundException fnfe) {
+            // If an override is set, retarget existing File/RollingFile appenders instead of adding new ones.
+            if (logFileName != null && !logFileName.isEmpty()) {
+                File target = new File(logFileName);
+                File parent = target.getAbsoluteFile().getParentFile();
+                if (parent != null && !parent.exists()) {
+                    // ensure parent dir exists
+                    parent.mkdirs();
+                }
 
+                // Update appenders on the current logger (and optionally its ancestors)
+                @SuppressWarnings("unchecked")
+                java.util.Enumeration<Appender> en = logger.getAllAppenders();
+                boolean updated = false;
+                while (en != null && en.hasMoreElements()) {
+                    Appender ap = en.nextElement();
+                    if (ap instanceof FileAppender) {
+                        FileAppender fa = (FileAppender) ap;
+                        fa.setFile(logFileName);
+                        fa.setAppend(true);
+                        fa.activateOptions(); // apply changes
+                        updated = true;
+                    }
+                }
+
+                // If no file appender exists yet, add exactly one (avoid duplicates)
+                if (!updated) {
+                    RollingFileAppender rfa = new RollingFileAppender();
+                    rfa.setName("FILE");
+                    rfa.setFile(logFileName, true, false, 8192);
+                    rfa.setMaxBackupIndex(5);
+                    rfa.setMaxFileSize("10MB");
+                    rfa.setLayout(new org.apache.log4j.PatternLayout("%d %-5p [%t] %c - %m%n"));
+                    rfa.activateOptions();
+                    logger.addAppender(rfa);
+                }
             }
+
+            logger.debug("log4j configured (logger=" + logger.getName() + ", file=" + logFileName + ")");
         } catch (Exception ex) {
             ex.printStackTrace();
             throw new RuntimeException(ex);
         }
-
     }
+
 }
