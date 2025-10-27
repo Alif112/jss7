@@ -262,6 +262,8 @@ import org.restcomm.protocols.ss7.map.service.oam.SendImsiRequestImpl;
 import org.restcomm.protocols.ss7.map.service.sms.SmsSignalInfoImpl;
 import org.restcomm.protocols.ss7.map.service.supplementary.ProcessUnstructuredSSResponseImpl;
 import org.restcomm.protocols.ss7.map.service.supplementary.RegisterSSRequestImpl;
+import org.restcomm.protocols.ss7.map.smstpdu.SmsSubmitTpduImpl;
+import org.restcomm.protocols.ss7.map.smstpdu.UserDataImpl;
 import org.restcomm.protocols.ss7.sccp.impl.SccpHarness;
 import org.restcomm.protocols.ss7.sccp.impl.parameter.SccpAddressImpl;
 import org.restcomm.protocols.ss7.sccp.parameter.SccpAddress;

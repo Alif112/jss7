@@ -23,6 +23,7 @@
 package org.restcomm.protocols.ss7.map.load;
 
 import org.apache.log4j.Logger;
+
 import org.mobicents.protocols.api.IpChannelType;
 import org.mobicents.protocols.sctp.netty.NettySctpManagementImpl;
 import org.restcomm.protocols.ss7.indicator.RoutingIndicator;
@@ -34,13 +35,10 @@ import org.restcomm.protocols.ss7.m3ua.impl.M3UAManagementImpl;
 import org.restcomm.protocols.ss7.m3ua.parameter.NetworkAppearance;
 import org.restcomm.protocols.ss7.m3ua.parameter.RoutingContext;
 import org.restcomm.protocols.ss7.m3ua.parameter.TrafficModeType;
+import org.restcomm.protocols.ss7.map.MAPParameterFactoryImpl;
 import org.restcomm.protocols.ss7.map.MAPStackImpl;
-import org.restcomm.protocols.ss7.map.api.MAPApplicationContext;
-import org.restcomm.protocols.ss7.map.api.MAPApplicationContextName;
-import org.restcomm.protocols.ss7.map.api.MAPApplicationContextVersion;
-import org.restcomm.protocols.ss7.map.api.MAPDialog;
 import org.restcomm.protocols.ss7.map.api.MAPException;
-import org.restcomm.protocols.ss7.map.api.MAPMessage;
+import org.restcomm.protocols.ss7.map.api.MAPParameterFactory;
 import org.restcomm.protocols.ss7.map.api.MAPProvider;
 import org.restcomm.protocols.ss7.map.api.datacoding.CBSDataCodingScheme;
 import org.restcomm.protocols.ss7.map.api.dialog.MAPAbortProviderReason;
@@ -49,12 +47,14 @@ import org.restcomm.protocols.ss7.map.api.dialog.MAPNoticeProblemDiagnostic;
 import org.restcomm.protocols.ss7.map.api.dialog.MAPRefuseReason;
 import org.restcomm.protocols.ss7.map.api.dialog.MAPUserAbortChoice;
 import org.restcomm.protocols.ss7.map.api.errors.MAPErrorMessage;
-import org.restcomm.protocols.ss7.map.api.primitives.AddressNature;
-import org.restcomm.protocols.ss7.map.api.primitives.AddressString;
+
 import org.restcomm.protocols.ss7.map.api.primitives.ISDNAddressString;
-import org.restcomm.protocols.ss7.map.api.primitives.MAPExtensionContainer;
-import org.restcomm.protocols.ss7.map.api.primitives.NumberingPlan;
 import org.restcomm.protocols.ss7.map.api.primitives.USSDString;
+import org.restcomm.protocols.ss7.map.api.primitives.NumberingPlan;
+import org.restcomm.protocols.ss7.map.api.service.sms.MAPDialogSms;
+import org.restcomm.protocols.ss7.map.api.service.sms.SMDeliveryNotIntended;
+import org.restcomm.protocols.ss7.map.api.service.sms.SM_RP_DA;
+import org.restcomm.protocols.ss7.map.api.service.sms.SM_RP_OA;
 import org.restcomm.protocols.ss7.map.api.service.supplementary.ActivateSSRequest;
 import org.restcomm.protocols.ss7.map.api.service.supplementary.ActivateSSResponse;
 import org.restcomm.protocols.ss7.map.api.service.supplementary.DeactivateSSRequest;
@@ -77,21 +77,37 @@ import org.restcomm.protocols.ss7.map.api.service.supplementary.UnstructuredSSNo
 import org.restcomm.protocols.ss7.map.api.service.supplementary.UnstructuredSSRequest;
 import org.restcomm.protocols.ss7.map.api.service.supplementary.UnstructuredSSResponse;
 import org.restcomm.protocols.ss7.map.datacoding.CBSDataCodingSchemeImpl;
+import org.restcomm.protocols.ss7.map.service.sms.SM_RP_SMEAImpl;
+import org.restcomm.protocols.ss7.map.service.sms.SmsSignalInfoImpl;
 import org.restcomm.protocols.ss7.sccp.NetworkIdState;
+import org.restcomm.protocols.ss7.sccp.SccpProtocolVersion;
 import org.restcomm.protocols.ss7.sccp.SccpResource;
 import org.restcomm.protocols.ss7.sccp.impl.SccpStackImpl;
 import org.restcomm.protocols.ss7.sccp.impl.parameter.ParameterFactoryImpl;
+import org.restcomm.protocols.ss7.sccp.impl.parameter.SccpAddressImpl;
 import org.restcomm.protocols.ss7.sccp.parameter.SccpAddress;
 import org.restcomm.protocols.ss7.tcap.TCAPStackImpl;
 import org.restcomm.protocols.ss7.tcap.api.TCAPStack;
 import org.restcomm.protocols.ss7.tcap.asn.ApplicationContextName;
 import org.restcomm.protocols.ss7.tcap.asn.comp.Problem;
-
+import org.restcomm.protocols.ss7.map.api.primitives.AddressString;
+import org.restcomm.protocols.ss7.map.api.MAPApplicationContext;
+import org.restcomm.protocols.ss7.map.api.primitives.AddressNature;
+import org.restcomm.protocols.ss7.map.api.MAPApplicationContextName;
+import org.restcomm.protocols.ss7.map.api.MAPApplicationContextVersion;
+import org. restcomm. protocols. ss7.map. api. primitives. LMSI;
+import org. restcomm. protocols. ss7.map. api. service. sms. SmsSignalInfo;
+import org. restcomm. protocols. ss7.map. api. primitives. MAPExtensionContainer;
+import org. restcomm. protocols. ss7.map. api. MAPDialog;
+import org. restcomm. protocols. ss7.map. api. primitives. MAPPrivateExtension;
 import com.google.common.util.concurrent.RateLimiter;
+import org. restcomm. protocols. ss7.map. api. service. sms. SM_RP_MTI;
+import org. restcomm. protocols. ss7.map. api. MAPMessage;
+
+import java.util.ArrayList;
 
 /**
  * @author amit bhayani
- *
  */
 public class Client extends TestHarness {
 
@@ -125,6 +141,13 @@ public class Client extends TestHarness {
     private RateLimiter rateLimiterObj = null;
 
     private CsvWriter csvWriter;
+    protected MAPParameterFactory mapParameterFactory;
+//    protected SccpAddress thisAddress;
+//    protected SccpAddress remoteAddress;
+//    private SccpAddress peer1Address;
+//    private SccpAddress peer2Address;
+//    protected MAPDialogSms clientDialogSms;
+
 
     protected void initializeStack(IpChannelType ipChannelType) throws Exception {
 
@@ -175,7 +198,7 @@ public class Client extends TestHarness {
         this.clientM3UAMgmt.removeAllResourses();
 
         // m3ua as create rc <rc> <ras-name>
-        RoutingContext rc = factory.createRoutingContext(new long[] { 101L });
+        RoutingContext rc = factory.createRoutingContext(new long[]{101L});
         TrafficModeType trafficModeType = factory.createTrafficModeType(TrafficModeType.Loadshare);
         NetworkAppearance na = factory.createNetworkAppearance(102L);
         this.clientM3UAMgmt.createAs("AS1", Functionality.IPSP, ExchangeType.SE, IPSPType.CLIENT, rc, trafficModeType, 1, na);
@@ -193,6 +216,11 @@ public class Client extends TestHarness {
 
     private void initSCCP() throws Exception {
         this.sccpStack = new SccpStackImpl("MapLoadClientSccpStack", null);
+
+//        peer1Address = new SccpAddressImpl(RoutingIndicator.ROUTING_BASED_ON_DPC_AND_SSN, null, getStack1PC(), 8);
+//        peer2Address = new SccpAddressImpl(RoutingIndicator.ROUTING_BASED_ON_DPC_AND_SSN, null, getStack2PC(), 8);
+
+
         this.sccpStack.setMtp3UserPart(1, this.clientM3UAMgmt);
 
         // this.sccpStack.setCongControl_Algo(SccpCongestionControlAlgo.levelDepended);
@@ -225,6 +253,7 @@ public class Client extends TestHarness {
         this.mapProvider.getMAPServiceSupplementary().addMAPServiceListener(this);
 
         this.mapProvider.getMAPServiceSupplementary().acivate();
+        this.mapParameterFactory = this.mapProvider.getMAPParameterFactory();
 
         this.mapStack.start();
     }
@@ -257,7 +286,7 @@ public class Client extends TestHarness {
         SccpAddress clientSccpAddress = createSccpAddress(ROUTING_INDICATOR, CLIENT_SPC, SSN, SCCP_CLIENT_ADDRESS);
         SccpAddress serverSccpAddress = createSccpAddress(ROUTING_INDICATOR, SERVET_SPC, SSN, SCCP_SERVER_ADDRESS);
         MAPDialogSupplementary mapDialog = this.mapProvider.getMAPServiceSupplementary().createNewDialog(MAPApplicationContext
-                .getInstance(MAPApplicationContextName.networkUnstructuredSsContext, MAPApplicationContextVersion.version2),
+                        .getInstance(MAPApplicationContextName.networkUnstructuredSsContext, MAPApplicationContextVersion.version2),
                 clientSccpAddress, origRef, serverSccpAddress, destRef);
 
         CBSDataCodingScheme ussdDataCodingScheme = new CBSDataCodingSchemeImpl(0x0f);
@@ -280,6 +309,7 @@ public class Client extends TestHarness {
 
         this.csvWriter.incrementCounter(CREATED_DIALOGS);
     }
+
 
     private SccpAddress createSccpAddress(RoutingIndicator ri, int dpc, int ssn, String address) {
         ParameterFactoryImpl fact = new ParameterFactoryImpl();
@@ -447,6 +477,7 @@ public class Client extends TestHarness {
                 }
 
                 client.initiateUSSD();
+
             }
 
             client.terminate();
@@ -615,7 +646,7 @@ public class Client extends TestHarness {
      */
     @Override
     public void onDialogRequest(MAPDialog mapDialog, AddressString destReference, AddressString origReference,
-            MAPExtensionContainer extensionContainer) {
+                                MAPExtensionContainer extensionContainer) {
         if (logger.isDebugEnabled()) {
             logger.debug(String.format(
                     "onDialogRequest for DialogId=%d DestinationReference=%s OriginReference=%s MAPExtensionContainer=%s",
@@ -633,7 +664,7 @@ public class Client extends TestHarness {
      */
     @Override
     public void onDialogRequestEricsson(MAPDialog mapDialog, AddressString destReference, AddressString origReference,
-            AddressString arg3, AddressString arg4) {
+                                        AddressString arg3, AddressString arg4) {
         if (logger.isDebugEnabled()) {
             logger.debug(String.format("onDialogRequest for DialogId=%d DestinationReference=%s OriginReference=%s ",
                     mapDialog.getLocalDialogId(), destReference, origReference));
@@ -664,7 +695,7 @@ public class Client extends TestHarness {
      */
     @Override
     public void onDialogReject(MAPDialog mapDialog, MAPRefuseReason refuseReason,
-            ApplicationContextName alternativeApplicationContext, MAPExtensionContainer extensionContainer) {
+                               ApplicationContextName alternativeApplicationContext, MAPExtensionContainer extensionContainer) {
         logger.error(String.format(
                 "onDialogReject for DialogId=%d MAPRefuseReason=%s ApplicationContextName=%s MAPExtensionContainer=%s",
                 mapDialog.getLocalDialogId(), refuseReason, alternativeApplicationContext, extensionContainer));
@@ -680,7 +711,7 @@ public class Client extends TestHarness {
      */
     @Override
     public void onDialogUserAbort(MAPDialog mapDialog, MAPUserAbortChoice userReason,
-            MAPExtensionContainer extensionContainer) {
+                                  MAPExtensionContainer extensionContainer) {
         logger.error(String.format("onDialogUserAbort for DialogId=%d MAPUserAbortChoice=%s MAPExtensionContainer=%s",
                 mapDialog.getLocalDialogId(), userReason, extensionContainer));
         this.csvWriter.incrementCounter(ERROR_DIALOGS);
@@ -696,7 +727,7 @@ public class Client extends TestHarness {
      */
     @Override
     public void onDialogProviderAbort(MAPDialog mapDialog, MAPAbortProviderReason abortProviderReason,
-            MAPAbortSource abortSource, MAPExtensionContainer extensionContainer) {
+                                      MAPAbortSource abortSource, MAPExtensionContainer extensionContainer) {
         logger.error(String.format(
                 "onDialogProviderAbort for DialogId=%d MAPAbortProviderReason=%s MAPAbortSource=%s MAPExtensionContainer=%s",
                 mapDialog.getLocalDialogId(), abortProviderReason, abortSource, extensionContainer));

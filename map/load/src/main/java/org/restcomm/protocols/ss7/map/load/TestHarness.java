@@ -23,16 +23,19 @@
 package org.restcomm.protocols.ss7.map.load;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.InputStream;
 import java.util.Properties;
 
-import org.apache.log4j.*;
+import org. apache. log4j. BasicConfigurator;
+import org.apache.log4j.FileAppender;
+import org.apache.log4j.Logger;
+import org.apache.log4j.PropertyConfigurator;
 import org.restcomm.protocols.ss7.indicator.RoutingIndicator;
 import org.restcomm.protocols.ss7.m3ua.impl.parameter.ParameterFactoryImpl;
 import org.restcomm.protocols.ss7.map.api.MAPDialogListener;
 import org.restcomm.protocols.ss7.map.api.service.supplementary.MAPServiceSupplementaryListener;
-
+import org. apache. log4j. Appender;
+import org. apache. log4j. RollingFileAppender;
 /**
  * @author abhayani
  *

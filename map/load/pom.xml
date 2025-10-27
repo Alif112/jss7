@@ -674,6 +674,12 @@
 				</plugins>
 			</build>
 		</profile>
+		<profile>
+			<id>skip-checkstyle</id>
+			<properties>
+				<checkstyle.skip>true</checkstyle.skip>
+			</properties>
+		</profile>
 	</profiles>
 
 

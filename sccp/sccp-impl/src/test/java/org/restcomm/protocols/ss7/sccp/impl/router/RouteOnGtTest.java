@@ -26,11 +26,7 @@ import static org.testng.Assert.assertEquals;
 
 import org.restcomm.protocols.ss7.Util;
 import org.restcomm.protocols.ss7.indicator.RoutingIndicator;
-import org.restcomm.protocols.ss7.sccp.impl.Mtp3UserPartImpl;
-import org.restcomm.protocols.ss7.sccp.impl.SccpHarness;
-import org.restcomm.protocols.ss7.sccp.impl.SccpStackImpl;
-import org.restcomm.protocols.ss7.sccp.impl.SccpStackImplProxy;
-import org.restcomm.protocols.ss7.sccp.impl.User;
+import org.restcomm.protocols.ss7.sccp.impl.*;
 import org.restcomm.protocols.ss7.sccp.message.SccpDataMessage;
 import org.restcomm.protocols.ss7.sccp.message.SccpMessage;
 import org.restcomm.protocols.ss7.sccp.message.SccpNoticeMessage;

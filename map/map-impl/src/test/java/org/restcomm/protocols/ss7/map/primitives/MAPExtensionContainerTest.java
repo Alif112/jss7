@@ -43,7 +43,6 @@ import org.restcomm.protocols.ss7.map.MAPParameterFactoryImpl;
 import org.restcomm.protocols.ss7.map.api.MAPParameterFactory;
 import org.restcomm.protocols.ss7.map.api.primitives.MAPExtensionContainer;
 import org.restcomm.protocols.ss7.map.api.primitives.MAPPrivateExtension;
-import org.restcomm.protocols.ss7.map.primitives.MAPExtensionContainerImpl;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.AfterTest;
 import org.testng.annotations.BeforeClass;
@@ -55,7 +54,7 @@ import org.testng.annotations.Test;
  *
  */
 public class MAPExtensionContainerTest {
-    MAPParameterFactory mapServiceFactory = new MAPParameterFactoryImpl();
+//    MAPParameterFactory mapServiceFactory = new MAPParameterFactoryImpl();
 
     public static MAPExtensionContainer GetTestExtensionContainer() {
         MAPParameterFactory mapServiceFactory = new MAPParameterFactoryImpl();
